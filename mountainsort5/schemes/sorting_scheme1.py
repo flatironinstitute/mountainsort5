@@ -259,7 +259,11 @@ def align_templates(templates: npt.NDArray[np.float32]):
             for k2 in range(K):
                 if k1 != k2:
                     offset = pairwise_optimal_offsets[k1, k2] + offsets[k2]
-                    weight = pairwise_inner_products[k1, k2]
+                    # Negative inner products (anti-correlated templates) must
+                    # not act as negative weights. They can make total_weight
+                    # tiny, so the weighted average explodes far outside the
+                    # range of the offsets and overflows the int32 offsets.
+                    weight = max(float(pairwise_inner_products[k1, k2]), 0.0)
                     weighted_sum += weight * offset
                     total_weight += weight
             if total_weight > 0:
